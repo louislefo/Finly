@@ -2,6 +2,41 @@
 
 All notable updates, new features, enhancements, and bug fixes for Finly are documented in reverse chronological order on this page.
 
+## Release v1.0.38 — December 19, 2026
+
+### New Features
+
+- **Multi-Chain On-Chain Crypto Wallet Synchronization**:
+  - Added read-only public wallet address tracking (`crypto_addresses`) across **Bitcoin** (Mempool.space), **Ethereum / EVM** (Polygon, Arbitrum, Optimism, Base, HyperEVM via redundant public RPCs and Multicall3 `aggregate3` batching), **Hyperliquid L1** (spot + perps equity), **Solana** (liquid + delegated stake accounts), and **XRPL**.
+  - Added optional **Zerion API** support (`ZERION_API_KEY`) for 30+ chain DeFi aggregation with authoritative EUR valuations (`authoritative_value_eur`) and Aave/Compound deposit deduplication.
+  - Added automatic 6-hour APScheduler wallet sync and a dedicated **On-Chain Wallets** manager in `/crypto` without altering manually entered positions.
+- **Historical Net Worth Snapshots**:
+  - Added `net_worth_snapshots` persistence storing timestamped breakdowns (`total_banking`, `total_stocks`, `total_crypto`, `total_real_estate`, `total_loans`, `net_worth`).
+  - Added daily automated snapshots via APScheduler (23:55 UTC) plus manual capture (`POST /api/v1/snapshots`) and a real historical area chart (`1M`, `3M`, `6M`, `1Y`, `All`) in `/patrimoine`.
+- **Dynamic Woob Module Introspection**:
+  - Added `GET /api/v1/woob/modules` and `GET /api/v1/woob/modules/{module_name}/schema` to dynamically discover all `CapBank` Woob modules and introspect `BackendConfig` fields (`choices`, `masked`, `required`, `transient`, `regexp`, `default`) in the bank connection modal.
+- **Unified Global Command Search (`Ctrl+K` / `Cmd+K`)**:
+  - Added `GET /api/v1/search?q=...` querying accounts, transactions, investments, projects, and loans in parallel for the authenticated user.
+  - Added an instant keyboard-accessible search dialog in the application header with Privacy Mode support.
+- **PC-Only Revolut Connector via Patchright**:
+  - Added a desktop-only Revolut synchronization module using Patchright with a persisted Chromium profile (`{DATA_DIR}/playwright/revolut-profile-{user_id}`), passive SPA API capture, and a strict 1-sync-per-hour anti-fraud cooldown.
+  - Automatically detects Docker and headless server environments and hides/disables Revolut outside local PC desktop runs.
+
+---
+
+## Release v1.0.37 — December 19, 2026
+
+### New Features
+
+- **Embedded Streamable HTTP MCP Server & 2-Tool Meta-MCP Architecture**:
+  - Exposed an embedded MCP JSON-RPC 2.0 Streamable HTTP endpoint at `/api/v1/mcp` that works seamlessly in both Hosted (Docker) and Local Desktop (PC) deployments with zero extra ports or daemons.
+  - Implemented the 2-tool Meta-MCP pattern (`list_endpoints` and `execute_endpoint`) covering 31 user-scoped read, filter, sort, and write endpoints across accounts, transactions, budgets, categories, rules, investments, loans, projects, and bank sync health.
+  - Added per-user SHA-256 hashed MCP API keys (`fnl_mcp_...`) with selectable `Read & Write` or `Read Only` scopes.
+  - Added a dedicated **MCP Server** section in Settings (`/compte?tab=mcp`) with auto-detected endpoint URL, API key generation and revocation, copyable HTTP and Stdio client configurations, and full English/French translations.
+  - Updated the standalone `stdio` CLI server (`app.mcp.server`) to share the exact same 2-tool registry.
+
+---
+
 ## Release v1.0.36 — October 11, 2026
 
 ### Bug Fixes & Refinements

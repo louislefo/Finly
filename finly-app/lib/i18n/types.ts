@@ -376,6 +376,7 @@ export interface TranslationDictionary {
     preferencesNav: string
     banksNav: string
     backupNav: string
+    mcpNav: string
     groupAccount: string
     groupBanks: string
     groupData: string
@@ -1137,6 +1138,99 @@ export interface TranslationDictionary {
     cancel: string
     loanSaved: string
     loanDeleted: string
+  }
+  mcp: {
+    title: string
+    statusActive: string
+    modeHosted: string
+    modeDesktop: string
+    modeLocal: string
+    endpointUrl: string
+    toolsLabel: string
+    endpointsLabel: string
+    apiKeysTitle: string
+    keyNamePlaceholder: string
+    scopeReadWrite: string
+    scopeReadOnly: string
+    generateKey: string
+    generating: string
+    newKeyNotice: string
+    noKeys: string
+    lastUsed: string
+    neverUsed: string
+    revoke: string
+    clientConfigTitle: string
+    tabHttp: string
+    tabStdio: string
+    endpointsTitle: string
+    accessRead: string
+    accessWrite: string
+  }
+  snapshots: {
+    title: string
+    captureNow: string
+    capturing: string
+    empty: string
+    banking: string
+    stocks: string
+    crypto: string
+    realEstate: string
+    loans: string
+    netWorth: string
+    range1m: string
+    range3m: string
+    range6m: string
+    range1y: string
+    rangeAll: string
+  }
+  globalSearch: {
+    triggerLabel: string
+    placeholder: string
+    noResults: string
+    minChars: string
+    accounts: string
+    transactions: string
+    investments: string
+    projects: string
+    loans: string
+  }
+  cryptoWallets: {
+    title: string
+    addWallet: string
+    syncAll: string
+    syncing: string
+    empty: string
+    label: string
+    labelPlaceholder: string
+    chain: string
+    address: string
+    addressPlaceholder: string
+    lastSync: string
+    neverSynced: string
+    totalOnChain: string
+    zerionActive: string
+    keylessMode: string
+    deleteConfirm: string
+    addSubmit: string
+    cancel: string
+    symbol: string
+    quantity: string
+    value: string
+  }
+  revolut: {
+    title: string
+    connect: string
+    reconnect: string
+    syncNow: string
+    disconnect: string
+    connected: string
+    disconnected: string
+    sessionExpired: string
+    cooldownNotice: string
+    desktopOnly: string
+    installHint: string
+    waiting2fa: string
+    syncSuccess: string
   }
   categories: Record<string, string>
 }

@@ -16,6 +16,8 @@ import {
   LogOut,
   ChevronRight,
   Globe,
+  Search,
+  Monitor,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -29,6 +31,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { WoobModal } from "@/components/modals/woob-modal"
+import { GlobalSearchModal } from "@/components/modals/global-search-modal"
+import { RevolutConnectModal } from "@/components/modals/revolut-connect-modal"
 import { ConnectedAccountsModal } from "@/components/modals/connected-accounts-modal"
 import { ChangePasswordModal } from "@/components/modals/change-password-modal"
 import { SyncFeedbackModal } from "@/components/modals/sync-feedback-modal"
@@ -48,6 +52,9 @@ export function AppHeader() {
   const { t, language, setLanguage } = useI18n()
 
   const [isWoobOpen, setIsWoobOpen] = useState<boolean>(false)
+  const [isGlobalSearchOpen, setIsGlobalSearchOpen] = useState<boolean>(false)
+  const [isRevolutOpen, setIsRevolutOpen] = useState<boolean>(false)
+  const [isRevolutDesktop, setIsRevolutDesktop] = useState<boolean>(false)
   const [isConnectedAccountsOpen, setIsConnectedAccountsOpen] = useState<boolean>(false)
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState<boolean>(false)
   const [accounts, setAccounts] = useState<Account[]>([])
@@ -88,6 +95,23 @@ export function AppHeader() {
   useEffect(() => {
     checkSyncStatus()
   }, [checkSyncStatus])
+
+  useEffect(() => {
+    FinlyAPI.getRevolutStatus()
+      .then((s) => setIsRevolutDesktop(Boolean(s.is_desktop)))
+      .catch(() => setIsRevolutDesktop(false))
+  }, [])
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault()
+        setIsGlobalSearchOpen((prev) => !prev)
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [])
 
   const handleRefresh = async () => {
     if (isSyncing) return
@@ -200,8 +224,21 @@ export function AppHeader() {
         {/* Empty placeholder on Desktop to keep Right Controls aligned to the right */}
         <div className="hidden sm:block" />
 
-        {/* Right Section: Sync Alert (if any), Refresh Button, Privacy Visibility Toggle, Add Bank CTA / Square Button */}
+        {/* Right Section: Global Search, Sync Alert (if any), Refresh Button, Privacy Visibility Toggle, Revolut (PC only), Add Bank CTA */}
         <div className="flex items-center gap-2.5 ml-auto">
+          {/* Global Command Search Trigger (Cmd+K) */}
+          <button
+            type="button"
+            onClick={() => setIsGlobalSearchOpen(true)}
+            title={`${t.globalSearch.triggerLabel} (Ctrl+K)`}
+            className="h-10 px-3 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5 border border-white/10 flex items-center gap-2 transition-colors cursor-pointer shrink-0"
+          >
+            <Search className="w-4 h-4 text-zinc-300" />
+            <span className="hidden md:inline text-xs text-zinc-400">{t.globalSearch.triggerLabel}</span>
+            <kbd className="hidden md:inline-flex text-[10px] font-mono text-zinc-500 border border-white/10 rounded px-1.5 py-0.5">
+              Ctrl K
+            </kbd>
+          </button>
           {/* Sync Error Alert Pill (Finary style "Action requise") */}
           {hasSyncError && (
             <button
@@ -246,6 +283,19 @@ export function AppHeader() {
               <Eye className="w-4 h-4 text-zinc-300" />
             )}
           </button>
+
+          {/* Desktop PC Only: Revolut Connector Button */}
+          {isRevolutDesktop && (
+            <Button
+              size="default"
+              variant="outline"
+              onClick={() => setIsRevolutOpen(true)}
+              className="hidden md:flex bg-[#18181B] hover:bg-[#27272A] border border-white/10 text-zinc-200 text-xs font-semibold rounded-xl px-3.5 h-10 cursor-pointer items-center gap-2"
+            >
+              <Monitor className="w-3.5 h-3.5 text-zinc-300" />
+              <span>Revolut</span>
+            </Button>
+          )}
 
           {/* Desktop: Add Bank CTA with text */}
           <Button
@@ -314,6 +364,21 @@ export function AppHeader() {
         pendingConnections={pendingBankConnections}
         onSuccess={checkSyncStatus}
       />
+
+      {/* Global Command Search Modal (Cmd+K) */}
+      <GlobalSearchModal
+        isOpen={isGlobalSearchOpen}
+        onClose={() => setIsGlobalSearchOpen(false)}
+      />
+
+      {/* PC-Only Revolut Patchright Modal */}
+      {isRevolutDesktop && (
+        <RevolutConnectModal
+          isOpen={isRevolutOpen}
+          onClose={() => setIsRevolutOpen(false)}
+          onSynced={checkSyncStatus}
+        />
+      )}
     </>
   )
 }

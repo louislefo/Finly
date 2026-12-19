@@ -32,9 +32,22 @@ Finly supports major French and European banking institutions, including:
 - **Revolut** (`revolut`)
 - **Crédit Mutuel / CIC** (`creditmutuel`)
 
-### Regional Bank Selectors
+### Regional Bank Selectors & Dynamic Woob Introspection
 
 For institutions operating as regional cooperatives (such as Caisse d'Épargne or Crédit Agricole), Finly provides regional selector dropdowns during setup. Selected regional identifiers are stored in the connection's `custom_params` and passed to the Woob backend configuration.
+
+In addition to the featured French and European banks, Finly dynamically discovers all `CapBank` modules available in Woob (`GET /api/v1/woob/modules`) and introspects their `BackendConfig` schema (`GET /api/v1/woob/modules/{module_name}/schema`) to render required inputs, choices, masked password fields, and defaults automatically.
+
+---
+
+## PC-Only Revolut Connector (Patchright)
+
+Because Revolut is not covered by standard Woob modules, Finly includes a dedicated **desktop-only** Revolut connector powered by Patchright (anti-bot patched Chromium):
+
+- **Strict PC Desktop Enforcement**: Automatically detected via `is_desktop_environment()`. In Docker containers or headless Linux servers, Revolut endpoints return `available: false` and the UI hides the Revolut button completely.
+- **Zero Stored Passwords**: Initial login opens a visible Chromium window (`POST /api/v1/revolut/connect`) where you complete phone, passcode, and 2FA push approval. Only the local browser profile persists under `{DATA_DIR}/playwright/revolut-profile-{user_id}` (`chmod 700`).
+- **Anti-Fraud Rate Limiting**: Headless synchronization (`POST /api/v1/revolut/sync`) enforces a strict 1-sync-per-hour cooldown per user.
+- **Setup on PC**: Install optional Patchright dependencies with `pip install patchright && patchright install chromium`.
 
 ---
 

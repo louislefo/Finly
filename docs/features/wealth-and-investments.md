@@ -53,3 +53,28 @@ Users can track capital targets and asset milestones in the **Projets** view:
 
 - **Savings Projects**: Emergency funds, travel budgets, car purchases with monthly contribution tracking and target deadlines.
 - **Real Estate Acquisition Projects**: Track property targets, address, surface area in square meters, notary fees, down payments, and linked financing accounts.
+
+---
+
+## Historical Net Worth Snapshots
+
+Finly stores periodic snapshots of your net worth in the `net_worth_snapshots` table (`total_banking`, `total_stocks`, `total_crypto`, `total_real_estate`, `total_loans`, `net_worth`):
+
+- **Automatic Daily Capture**: APScheduler records a deduplicated daily snapshot at 23:55 UTC for every active user.
+- **Manual Capture**: Trigger an immediate snapshot from the **Net Worth History** card in `/patrimoine` (`POST /api/v1/snapshots`).
+- **Time-Range Filtering**: Inspect real balance sheet evolution over `1M`, `3M`, `6M`, `1Y`, or `ALL` (`GET /api/v1/snapshots?range=...`).
+
+---
+
+## Multi-Chain On-Chain Crypto Wallets
+
+Track read-only public blockchain addresses directly in `/crypto` (`GET/POST /api/v1/crypto/addresses`, `POST /api/v1/crypto/sync`) without storing private keys:
+
+- **Keyless Public Mode (Default)**:
+  - **Bitcoin**: UTXO balance via Mempool.space.
+  - **EVM (Ethereum, Polygon, Arbitrum, Optimism, Base, HyperEVM)**: Redundant public JSON-RPC endpoints with automatic failover and Multicall3 (`aggregate3`) ERC-20 batching.
+  - **Hyperliquid L1**: Spot balances and perpetuals account equity via the public Hyperliquid `/info` API.
+  - **Solana**: Liquid SOL balance (`getBalance`) and delegated stake accounts (`SOL.STK`, net of rent-exempt reserve).
+  - **XRPL**: Account balance via `xrplcluster.com`.
+- **Optional Zerion DeFi Mode**: Set `ZERION_API_KEY` in the backend environment to aggregate 30+ EVM chains and DeFi protocol positions with authoritative EUR valuation (`authoritative_value_eur`) and automatic deposit deduplication.
+- **Isolation**: Synced balances are linked via `crypto_address_id` on `investment_holdings`, leaving manually entered positions untouched.

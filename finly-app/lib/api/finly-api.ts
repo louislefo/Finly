@@ -1322,5 +1322,212 @@ export const FinlyAPI = {
     }
     return await res.json()
   },
+
+  // 12. Net Worth Historical Snapshots
+  async getNetWorthSnapshots(
+    range: "1M" | "3M" | "6M" | "1Y" | "ALL" = "ALL"
+  ): Promise<import("@/lib/types/finance").NetWorthSnapshotsResponse> {
+    const res = await fetch(`${API_BASE_URL}/snapshots?range=${range}`, {
+      headers: getAuthHeaders(),
+      cache: "no-store",
+    })
+    if (!res.ok) {
+      throw new Error("Failed to load net worth snapshots.")
+    }
+    return await res.json()
+  },
+
+  async createNetWorthSnapshot(): Promise<import("@/lib/types/finance").NetWorthSnapshot> {
+    const res = await fetch(`${API_BASE_URL}/snapshots`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || "Failed to capture net worth snapshot.")
+    }
+    return await res.json()
+  },
+
+  // 13. Dynamic Woob Module Introspection
+  async getAllWoobModules(): Promise<import("@/lib/types/finance").WoobModuleInfo[]> {
+    try {
+      const res = await fetch(`${API_BASE_URL}/woob/modules`, {
+        headers: getAuthHeaders(),
+        cache: "no-store",
+      })
+      if (!res.ok) return []
+      return await res.json()
+    } catch {
+      return []
+    }
+  },
+
+  async getWoobModuleSchema(
+    moduleName: string
+  ): Promise<{ module: string; source: string; fields: import("@/lib/types/finance").WoobDynamicField[] }> {
+    const res = await fetch(`${API_BASE_URL}/woob/modules/${encodeURIComponent(moduleName)}/schema`, {
+      headers: getAuthHeaders(),
+      cache: "no-store",
+    })
+    if (!res.ok) {
+      return { module: moduleName, source: "fallback", fields: [] }
+    }
+    return await res.json()
+  },
+
+  // 14. Unified Global Search (Cmd+K)
+  async globalSearch(query: string): Promise<import("@/lib/types/finance").GlobalSearchResult> {
+    const q = query.trim()
+    if (q.length < 2) {
+      return { query: q, accounts: [], transactions: [], investments: [], projects: [], loans: [] }
+    }
+    const res = await fetch(`${API_BASE_URL}/search?q=${encodeURIComponent(q)}`, {
+      headers: getAuthHeaders(),
+      cache: "no-store",
+    })
+    if (!res.ok) {
+      return { query: q, accounts: [], transactions: [], investments: [], projects: [], loans: [] }
+    }
+    return await res.json()
+  },
+
+  // 15. Multi-Chain On-Chain Crypto Wallets
+  async getCryptoAddresses(): Promise<import("@/lib/types/finance").CryptoAddressesResponse> {
+    const res = await fetch(`${API_BASE_URL}/crypto/addresses`, {
+      headers: getAuthHeaders(),
+      cache: "no-store",
+    })
+    if (!res.ok) {
+      throw new Error("Failed to load on-chain crypto wallets.")
+    }
+    return await res.json()
+  },
+
+  async addCryptoAddress(payload: {
+    label: string
+    chain: string
+    address: string
+    notes?: string
+    sync_now?: boolean
+  }): Promise<{ address: import("@/lib/types/finance").CryptoWalletAddress; sync: any }> {
+    const res = await fetch(`${API_BASE_URL}/crypto/addresses`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || "Failed to add crypto wallet address.")
+    }
+    return await res.json()
+  },
+
+  async deleteCryptoAddress(addressId: string): Promise<{ status: string; id: string }> {
+    const res = await fetch(`${API_BASE_URL}/crypto/addresses/${encodeURIComponent(addressId)}`, {
+      method: "DELETE",
+      headers: getAuthHeaders(),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || "Failed to delete crypto wallet address.")
+    }
+    return await res.json()
+  },
+
+  async syncCryptoAddress(addressId: string): Promise<{ address: import("@/lib/types/finance").CryptoWalletAddress; sync: any }> {
+    const res = await fetch(`${API_BASE_URL}/crypto/addresses/${encodeURIComponent(addressId)}/sync`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || "Failed to sync crypto wallet.")
+    }
+    return await res.json()
+  },
+
+  async syncAllCryptoAddresses(): Promise<{
+    addresses_synced: number
+    total_addresses: number
+    holdings_upserted: number
+    errors: any[]
+  }> {
+    const res = await fetch(`${API_BASE_URL}/crypto/sync`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || "Failed to sync crypto wallets.")
+    }
+    return await res.json()
+  },
+
+  // 16. PC-Only Revolut Patchright Connector
+  async getRevolutStatus(): Promise<import("@/lib/types/finance").RevolutStatus> {
+    try {
+      const res = await fetch(`${API_BASE_URL}/revolut/status`, {
+        headers: getAuthHeaders(),
+        cache: "no-store",
+      })
+      if (!res.ok) {
+        return {
+          is_desktop: false,
+          patchright_installed: false,
+          available: false,
+          connected: false,
+          status: "unavailable",
+          cooldown_remaining_seconds: 0,
+        }
+      }
+      return await res.json()
+    } catch {
+      return {
+        is_desktop: false,
+        patchright_installed: false,
+        available: false,
+        connected: false,
+        status: "unavailable",
+        cooldown_remaining_seconds: 0,
+      }
+    }
+  },
+
+  async connectRevolut(): Promise<{ status: string; accounts_synced?: number; transactions_added?: number; detail?: string }> {
+    const res = await fetch(`${API_BASE_URL}/revolut/connect`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || "Failed to connect Revolut.")
+    }
+    return await res.json()
+  },
+
+  async syncRevolut(): Promise<{ status: string; accounts_synced?: number; transactions_added?: number; detail?: string }> {
+    const res = await fetch(`${API_BASE_URL}/revolut/sync`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || "Failed to sync Revolut.")
+    }
+    return await res.json()
+  },
+
+  async disconnectRevolut(): Promise<{ status: string }> {
+    const res = await fetch(`${API_BASE_URL}/revolut/session`, {
+      method: "DELETE",
+      headers: getAuthHeaders(),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || "Failed to disconnect Revolut.")
+    }
+    return await res.json()
+  },
 }
 

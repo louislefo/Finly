@@ -9,6 +9,9 @@ from app.models.categorization_rule import CategorizationRule
 from app.models.budget import Budget
 from app.models.investment import InvestmentHolding
 from app.models.loan import Loan
+from app.models.mcp_api_key import McpApiKey
+from app.models.net_worth_snapshot import NetWorthSnapshot
+from app.models.crypto_address import CryptoAddress
 
 __all__ = [
     "User",
@@ -22,4 +25,7 @@ __all__ = [
     "Budget",
     "InvestmentHolding",
     "Loan",
+    "McpApiKey",
+    "NetWorthSnapshot",
+    "CryptoAddress",
 ]

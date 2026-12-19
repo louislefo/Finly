@@ -26,6 +26,7 @@ import { NewProjectModal } from "@/components/modals/new-project-modal"
 import { AddHoldingModal } from "@/components/modals/add-holding-modal"
 import { LoanModal } from "@/components/modals/loan-modal"
 import { LoanDetailsModal } from "@/components/modals/loan-details-modal"
+import { NetWorthHistoryCard } from "@/components/charts/net-worth-history-card"
 import { StockLogo } from "@/components/ui/stock-logo"
 import { FinlyAPI } from "@/lib/api/finly-api"
 import { StockAPI } from "@/lib/api/stock-api"
@@ -439,6 +440,9 @@ export function PatrimoineView() {
           )}
         </div>
       </div>
+
+      {/* Real Historical Net Worth Snapshots */}
+      {selectedCategory === "all" && <NetWorthHistoryCard />}
 
       {/* 2 Primary Balanced Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">

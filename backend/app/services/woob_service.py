@@ -254,6 +254,112 @@ class WoobService:
 
         return banks
 
+    def introspect_module_config(self, module_name: str) -> Dict[str, Any]:
+        """Dynamically inspect a Woob module's BackendConfig fields."""
+        clean = (module_name or "").lower().strip()
+        canonical = self.MODULE_ALIASES.get(clean, clean)
+        fields: List[Dict[str, Any]] = []
+        source = "woob"
+
+        try:
+            from woob.tools.value import ValueTransient
+        except Exception:
+            ValueTransient = None
+
+        try:
+            w = self._get_woob_instance()
+            loaded = w.modules_loader.get_or_load_module(canonical)
+            cfg = getattr(loaded, "config", None) or getattr(loaded.klass, "CONFIG", None)
+            if cfg:
+                for key, value in cfg.items():
+                    choices = None
+                    raw_choices = getattr(value, "choices", None)
+                    if raw_choices:
+                        try:
+                            choices = [
+                                {"value": str(k), "label": v if isinstance(v, str) else str(v)}
+                                for k, v in raw_choices.items()
+                                if str(k) != "Padding"
+                            ]
+                        except AttributeError:
+                            choices = [{"value": str(c), "label": str(c)} for c in raw_choices]
+
+                    is_transient = bool(ValueTransient is not None and isinstance(value, ValueTransient))
+                    field_type = "select" if choices else ("password" if getattr(value, "masked", False) else "text")
+                    default_val = getattr(value, "default", None)
+                    if default_val == "":
+                        default_val = None
+
+                    fields.append({
+                        "key": key,
+                        "name": key,
+                        "label": str(getattr(value, "label", key) or key),
+                        "type": field_type,
+                        "woob_type": type(value).__name__,
+                        "required": bool(getattr(value, "required", False)),
+                        "masked": bool(getattr(value, "masked", False)),
+                        "transient": is_transient,
+                        "choices": choices,
+                        "regexp": getattr(value, "regexp", None),
+                        "default": str(default_val) if default_val is not None else None,
+                    })
+        except Exception as exc:
+            self.log(f"Dynamic Woob introspection fallback for {canonical}: {exc}")
+            source = "fallback"
+
+        if not fields and canonical in self.FALLBACK_CONFIG_FIELDS:
+            source = "fallback"
+            for f in self.FALLBACK_CONFIG_FIELDS[canonical]:
+                fields.append({
+                    "key": f["name"],
+                    "name": f["name"],
+                    "label": f.get("label", f["name"]),
+                    "type": f.get("type", "text"),
+                    "woob_type": "Value",
+                    "required": bool(f.get("required", False)),
+                    "masked": f.get("type") == "password",
+                    "transient": False,
+                    "choices": f.get("choices"),
+                    "regexp": f.get("regexp"),
+                    "default": f.get("default"),
+                })
+
+        return {
+            "module": canonical,
+            "source": source,
+            "fields": fields,
+        }
+
+    def list_all_bank_modules(self) -> List[Dict[str, Any]]:
+        """List featured popular banks followed by all CapBank modules available in Woob."""
+        featured = self.get_supported_banks()
+        seen_ids = {b["id"] for b in featured}
+        result = [dict(b, featured=True) for b in featured]
+
+        try:
+            w = self._get_woob_instance()
+            all_infos = w.repositories.get_all_modules_info(CapBank)
+            for mod_name, info in sorted(all_infos.items(), key=lambda kv: kv[0]):
+                if mod_name in seen_ids:
+                    continue
+                seen_ids.add(mod_name)
+                label = (getattr(info, "description", None) or mod_name).strip()
+                # Keep display name concise
+                display_name = mod_name.replace("_", " ").title()
+                result.append({
+                    "id": mod_name,
+                    "name": display_name,
+                    "desc": label[:80],
+                    "color": "from-zinc-700 to-zinc-800",
+                    "logo": mod_name[:4].upper(),
+                    "config_fields": [],
+                    "featured": False,
+                })
+        except Exception as exc:
+            self.log(f"Note listing extended Woob CapBank modules: {exc}")
+
+        return result
+
     def _extract_accounts_and_transactions(self, backend: Any, accounts_list: List[Any], module_name: str, backend_name: str) -> List[Dict[str, Any]]:
         extracted_accounts = []
         for account in accounts_list:

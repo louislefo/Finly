@@ -22,6 +22,7 @@ import {
   CryptoKline,
   CryptoTimeframe,
 } from "@/lib/api/binance-api"
+import { CryptoWalletsSection } from "@/components/views/crypto-wallets-section"
 
 function CryptoCoinLogo({
   symbol,
@@ -198,6 +199,9 @@ export function CryptoView() {
           </Button>
         </div>
       </div>
+
+      {/* On-Chain Multi-Chain Wallets Tracker */}
+      <CryptoWalletsSection />
 
       {/* 2 Primary Balanced Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">

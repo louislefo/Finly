@@ -104,8 +104,21 @@ def auto_migrate_sqlite():
             if "sync_time" not in cols:
                 conn.execute(text("ALTER TABLE users ADD COLUMN sync_time TEXT DEFAULT '08:00'"))
 
-            # Create investment_holdings table if not exists
+            # Create investment_holdings, net_worth_snapshots, crypto_addresses tables if not exists
             Base.metadata.create_all(bind=conn)
+
+            # Check investment_holdings on-chain columns
+            res = conn.execute(text("PRAGMA table_info(investment_holdings)")).fetchall()
+            cols = [r[1] for r in res]
+            if len(cols) > 0:
+                if "crypto_address_id" not in cols:
+                    conn.execute(text("ALTER TABLE investment_holdings ADD COLUMN crypto_address_id TEXT"))
+                if "contract_address" not in cols:
+                    conn.execute(text("ALTER TABLE investment_holdings ADD COLUMN contract_address TEXT"))
+                if "coin_id" not in cols:
+                    conn.execute(text("ALTER TABLE investment_holdings ADD COLUMN coin_id TEXT"))
+                if "authoritative_value_eur" not in cols:
+                    conn.execute(text("ALTER TABLE investment_holdings ADD COLUMN authoritative_value_eur FLOAT"))
 
             conn.commit()
     except Exception as e:

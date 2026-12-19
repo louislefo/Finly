@@ -30,7 +30,7 @@ import { BankLogo } from "@/components/ui/bank-icons"
 import { CsvImportModal } from "@/components/modals/csv-import-modal"
 import { FinlyAPI } from "@/lib/api/finly-api"
 import { useI18n } from "@/components/i18n-context"
-import { BankChallengeField } from "@/lib/types/finance"
+import { BankChallengeField, WoobDynamicField, WoobModuleInfo } from "@/lib/types/finance"
 
 interface BankItem {
   id: string
@@ -113,6 +113,8 @@ export function WoobModal({ isOpen, onClose, onBankConnected }: WoobModalProps) 
   const [login, setLogin] = useState<string>("")
   const [password, setPassword] = useState<string>("")
   const [customParams, setCustomParams] = useState<Record<string, string>>({})
+  const [extendedModules, setExtendedModules] = useState<WoobModuleInfo[]>([])
+  const [dynamicFields, setDynamicFields] = useState<WoobDynamicField[]>([])
 
   // 2FA state
   const [challengeId, setChallengeId] = useState<string | null>(null)
@@ -136,26 +138,48 @@ export function WoobModal({ isOpen, onClose, onBankConnected }: WoobModalProps) 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null)
 
-  const banks: BankItem[] = useMemo(() => [
-    { id: "bourso", name: "BoursoBank", desc: "Banque en ligne & Bourse", loginLabel: "Identifiant client (8 chiffres)", loginPlaceholder: "Ex: 12345678" },
-    { id: "bnporc", name: "BNP Paribas", desc: "Banque de détail", loginLabel: "Numéro client (10 chiffres)", loginPlaceholder: "Ex: 0123456789" },
-    { id: "fortuneo", name: "Fortuneo", desc: "Banque en ligne & Bourse", loginLabel: "Identifiant d'accès", loginPlaceholder: "Identifiant Fortuneo" },
-    { id: "cragr", name: "Crédit Agricole", desc: "Banque régionale", loginLabel: "Identifiant à 11 chiffres", loginPlaceholder: "Ex: 12345678901" },
-    { id: "sg", name: "Société Générale", desc: "Banque de détail", loginLabel: "Code client (8 chiffres)", loginPlaceholder: "Ex: 12345678" },
-    { id: "n26", name: "N26 Bank", desc: "Néobanque européenne", loginLabel: "Adresse email N26", loginPlaceholder: "nom@exemple.com" },
-    { id: "creditmutuel", name: "Crédit Mutuel", desc: "Banque coopérative", loginLabel: "Identifiant de connexion", loginPlaceholder: "Identifiant Crédit Mutuel" },
-    { id: "cic", name: "CIC", desc: "Banque de détail", loginLabel: "Identifiant client", loginPlaceholder: "Identifiant CIC" },
-    { id: "bp", name: "Banque Populaire", desc: "Banque coopérative", loginLabel: "Identifiant Cyberplus", loginPlaceholder: "Identifiant Cyberplus" },
-    { id: "ce", name: "Caisse d'Épargne", desc: "Banque régionale", loginLabel: "Identifiant client", loginPlaceholder: "Ex: 12345678" },
-    { id: "hellobank", name: "Hello bank!", desc: "Banque mobile", loginLabel: "Numéro client (10 chiffres)", loginPlaceholder: "Ex: 0123456789" },
-    { id: "lcl", name: "LCL", desc: "Banque de détail", loginLabel: "Identifiant client LCL", loginPlaceholder: "Ex: 12345678" },
-    { id: "labanquepostale", name: "La Banque Postale", desc: "Banque publique", loginLabel: "Identifiant (10 chiffres)", loginPlaceholder: "Ex: 0123456789" },
-    { id: "bforbank", name: "BforBank", desc: "Banque 100% en ligne", loginLabel: "Identifiant client", loginPlaceholder: "Identifiant BforBank" },
-    { id: "axabanque", name: "AXA Banque", desc: "Banque & Assurance", loginLabel: "Identifiant client AXA", loginPlaceholder: "Identifiant client" },
-    { id: "creditcooperatif", name: "Crédit Coopératif", desc: "Banque solidaire", loginLabel: "Identifiant client", loginPlaceholder: "Identifiant Crédit Coopératif" },
-    { id: "ccf", name: "CCF", desc: "Banque patrimoniale", loginLabel: "Identifiant CCF", loginPlaceholder: "Identifiant client" },
-    { id: "mafrenchbank", name: "Ma French Bank", desc: "Banque mobile", loginLabel: "Adresse email ou identifiant", loginPlaceholder: "nom@exemple.com" },
-  ], [])
+  const banks: BankItem[] = useMemo(() => {
+    const featured: BankItem[] = [
+      { id: "bourso", name: "BoursoBank", desc: "Banque en ligne & Bourse", loginLabel: "Identifiant client (8 chiffres)", loginPlaceholder: "Ex: 12345678" },
+      { id: "bnporc", name: "BNP Paribas", desc: "Banque de détail", loginLabel: "Numéro client (10 chiffres)", loginPlaceholder: "Ex: 0123456789" },
+      { id: "fortuneo", name: "Fortuneo", desc: "Banque en ligne & Bourse", loginLabel: "Identifiant d'accès", loginPlaceholder: "Identifiant Fortuneo" },
+      { id: "cragr", name: "Crédit Agricole", desc: "Banque régionale", loginLabel: "Identifiant à 11 chiffres", loginPlaceholder: "Ex: 12345678901" },
+      { id: "sg", name: "Société Générale", desc: "Banque de détail", loginLabel: "Code client (8 chiffres)", loginPlaceholder: "Ex: 12345678" },
+      { id: "n26", name: "N26 Bank", desc: "Néobanque européenne", loginLabel: "Adresse email N26", loginPlaceholder: "nom@exemple.com" },
+      { id: "creditmutuel", name: "Crédit Mutuel", desc: "Banque coopérative", loginLabel: "Identifiant de connexion", loginPlaceholder: "Identifiant Crédit Mutuel" },
+      { id: "cic", name: "CIC", desc: "Banque de détail", loginLabel: "Identifiant client", loginPlaceholder: "Identifiant CIC" },
+      { id: "bp", name: "Banque Populaire", desc: "Banque coopérative", loginLabel: "Identifiant Cyberplus", loginPlaceholder: "Identifiant Cyberplus" },
+      { id: "ce", name: "Caisse d'Épargne", desc: "Banque régionale", loginLabel: "Identifiant client", loginPlaceholder: "Ex: 12345678" },
+      { id: "hellobank", name: "Hello bank!", desc: "Banque mobile", loginLabel: "Numéro client (10 chiffres)", loginPlaceholder: "Ex: 0123456789" },
+      { id: "lcl", name: "LCL", desc: "Banque de détail", loginLabel: "Identifiant client LCL", loginPlaceholder: "Ex: 12345678" },
+      { id: "labanquepostale", name: "La Banque Postale", desc: "Banque publique", loginLabel: "Identifiant (10 chiffres)", loginPlaceholder: "Ex: 0123456789" },
+      { id: "bforbank", name: "BforBank", desc: "Banque 100% en ligne", loginLabel: "Identifiant client", loginPlaceholder: "Identifiant BforBank" },
+      { id: "axabanque", name: "AXA Banque", desc: "Banque & Assurance", loginLabel: "Identifiant client AXA", loginPlaceholder: "Identifiant client" },
+      { id: "creditcooperatif", name: "Crédit Coopératif", desc: "Banque solidaire", loginLabel: "Identifiant client", loginPlaceholder: "Identifiant Crédit Coopératif" },
+      { id: "ccf", name: "CCF", desc: "Banque patrimoniale", loginLabel: "Identifiant CCF", loginPlaceholder: "Identifiant client" },
+      { id: "mafrenchbank", name: "Ma French Bank", desc: "Banque mobile", loginLabel: "Adresse email ou identifiant", loginPlaceholder: "nom@exemple.com" },
+    ]
+    const seen = new Set(featured.map((b) => b.id))
+    for (const mod of extendedModules) {
+      if (mod.featured || seen.has(mod.id)) continue
+      seen.add(mod.id)
+      featured.push({
+        id: mod.id,
+        name: mod.name,
+        desc: mod.desc || mod.id,
+        loginLabel: "Login",
+        loginPlaceholder: mod.id,
+      })
+    }
+    return featured
+  }, [extendedModules])
+
+  useEffect(() => {
+    if (!isOpen) return
+    FinlyAPI.getAllWoobModules()
+      .then((mods) => setExtendedModules(mods || []))
+      .catch(() => {})
+  }, [isOpen])
 
   const filteredBanks = useMemo(() => {
     if (!searchQuery.trim()) return banks
@@ -185,6 +209,7 @@ export function WoobModal({ isOpen, onClose, onBankConnected }: WoobModalProps) 
   const handleStartConnect = (bankId: string) => {
     setSelectedBank(bankId)
     setErrorMessage("")
+    setDynamicFields([])
     if (bankId === "cragr") {
       setCustomParams({ website: "www.ca-paris.fr" })
     } else if (bankId === "bp") {
@@ -193,6 +218,24 @@ export function WoobModal({ isOpen, onClose, onBankConnected }: WoobModalProps) 
       setCustomParams({})
     }
     setStep("credentials")
+
+    // Dynamically introspect additional Woob module parameters
+    FinlyAPI.getWoobModuleSchema(bankId)
+      .then((schema) => {
+        const extra = (schema.fields || []).filter(
+          (f) => !f.transient && !["login", "password", "username"].includes(f.key)
+        )
+        setDynamicFields(extra)
+        if (extra.length > 0 && bankId !== "cragr" && bankId !== "bp") {
+          const defaults: Record<string, string> = {}
+          for (const f of extra) {
+            if (f.default) defaults[f.key] = f.default
+            else if (f.choices && f.choices.length > 0) defaults[f.key] = f.choices[0].value
+          }
+          setCustomParams((prev) => ({ ...defaults, ...prev }))
+        }
+      })
+      .catch(() => {})
   }
 
   const handleSubmitCredentials = async (e: React.FormEvent) => {
@@ -518,6 +561,42 @@ export function WoobModal({ isOpen, onClose, onBankConnected }: WoobModalProps) 
                   />
                 </div>
               </div>
+
+              {/* Dynamically introspected Woob module fields (for non-hardcoded modules) */}
+              {selectedBank !== "cragr" &&
+                selectedBank !== "bp" &&
+                dynamicFields.map((field) => (
+                  <div key={field.key} className="flex flex-col gap-1.5">
+                    <label className="text-xs font-semibold text-zinc-300">
+                      {field.label}
+                    </label>
+                    {field.choices && field.choices.length > 0 ? (
+                      <select
+                        value={customParams[field.key] || field.default || field.choices[0].value}
+                        onChange={(e) =>
+                          setCustomParams((prev) => ({ ...prev, [field.key]: e.target.value }))
+                        }
+                        className="bg-zinc-950 border border-white/10 text-white text-xs h-11 rounded-xl px-3"
+                      >
+                        {field.choices.map((c) => (
+                          <option key={c.value} value={c.value}>
+                            {c.label}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <Input
+                        type={field.masked ? "password" : "text"}
+                        required={field.required}
+                        value={customParams[field.key] || ""}
+                        onChange={(e) =>
+                          setCustomParams((prev) => ({ ...prev, [field.key]: e.target.value }))
+                        }
+                        className="bg-zinc-950 border-white/10 text-white text-xs h-11 rounded-xl"
+                      />
+                    )}
+                  </div>
+                ))}
 
               <div className="flex flex-col sm:flex-row gap-2.5 mt-auto pt-2">
                 <Button

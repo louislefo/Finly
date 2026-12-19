@@ -687,3 +687,140 @@ export interface LoansSummary {
   average_interest_rate: number
   breakdown_by_type: Record<string, { count: number; total_remaining: number; monthly_payment: number }>
 }
+
+export interface NetWorthSnapshot {
+  id: string
+  taken_at: string | null
+  date: string | null
+  total_banking: number
+  total_stocks: number
+  total_crypto: number
+  total_real_estate: number
+  total_loans: number
+  net_worth: number
+}
+
+export interface NetWorthSnapshotsResponse {
+  range: "1M" | "3M" | "6M" | "1Y" | "ALL"
+  count: number
+  current: {
+    total_banking: number
+    total_stocks: number
+    total_crypto: number
+    total_real_estate: number
+    total_loans: number
+    net_worth: number
+  }
+  snapshots: NetWorthSnapshot[]
+}
+
+export interface WoobDynamicField {
+  key: string
+  name: string
+  label: string
+  type: "text" | "password" | "select"
+  woob_type?: string
+  required: boolean
+  masked: boolean
+  transient: boolean
+  choices?: { value: string; label: string }[] | null
+  regexp?: string | null
+  default?: string | null
+}
+
+export interface WoobModuleInfo {
+  id: string
+  name: string
+  desc: string
+  color?: string
+  logo?: string
+  featured?: boolean
+  config_fields?: WoobDynamicField[]
+}
+
+export interface GlobalSearchResult {
+  query: string
+  accounts: {
+    id: string
+    name: string
+    bank_name: string
+    account_type: string
+    balance: number
+    currency: string
+  }[]
+  transactions: {
+    id: string
+    account_id: string
+    booking_date: string
+    merchant_name: string | null
+    raw_label: string
+    category: string | null
+    amount: number
+    currency: string
+  }[]
+  investments: {
+    id: string
+    symbol: string
+    name: string
+    asset_type: string
+    quantity: number
+    current_price: number
+    authoritative_value_eur?: number | null
+    currency: string
+  }[]
+  projects: {
+    id: string
+    name: string
+    project_type: string
+    current_amount: number
+    target_amount: number
+    status: string
+  }[]
+  loans: {
+    id: string
+    name: string
+    lender_name: string | null
+    loan_type: string
+    principal_amount: number
+  }[]
+}
+
+export interface CryptoHoldingItem {
+  id: string
+  symbol: string
+  name: string
+  quantity: number
+  current_price: number
+  value_eur: number
+  authoritative_value_eur?: number | null
+  contract_address?: string | null
+  coin_id?: string | null
+}
+
+export interface CryptoWalletAddress {
+  id: string
+  label: string
+  chain: string
+  address: string
+  notes?: string | null
+  last_synced_at?: string | null
+  total_eur: number
+  holdings: CryptoHoldingItem[]
+}
+
+export interface CryptoAddressesResponse {
+  total_eur: number
+  zerion_enabled: boolean
+  addresses: CryptoWalletAddress[]
+}
+
+export interface RevolutStatus {
+  is_desktop: boolean
+  patchright_installed: boolean
+  available: boolean
+  connected: boolean
+  status: string
+  last_synced_at?: string | null
+  cooldown_remaining_seconds: number
+  next_sync_allowed_at?: string | null
+}

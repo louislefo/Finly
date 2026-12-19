@@ -35,6 +35,16 @@ def list_supported_banks():
     """List supported banks with dynamic regional parameters (Crédit Agricole, Banque Populaire)."""
     return woob_service.get_supported_banks()
 
+@router.get("/modules")
+def list_all_woob_modules():
+    """List featured banks plus all CapBank modules discovered dynamically in Woob."""
+    return woob_service.list_all_bank_modules()
+
+@router.get("/modules/{module_name}/schema")
+def get_woob_module_schema(module_name: str):
+    """Dynamically introspect configuration fields for any Woob banking module."""
+    return woob_service.introspect_module_config(module_name)
+
 @router.get("/logs")
 def get_woob_logs():
     return {"logs": woob_service.latest_logs}

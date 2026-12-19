@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 from pydantic_settings import BaseSettings
 from pydantic import field_validator
-from typing import List, Union
+from typing import List, Optional, Union
 import json
 
 
@@ -92,6 +92,9 @@ class Settings(BaseSettings):
     
     # Sync Interval
     SYNC_INTERVAL_HOURS: int = 6
+
+    # Optional Zerion API Key for multi-chain DeFi crypto aggregation (keyless RPCs used when unset)
+    ZERION_API_KEY: Optional[str] = None
 
     # Superuser Configuration
     FIRST_SUPERUSER_EMAIL: str = "admin@finly.local"

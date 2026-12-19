@@ -1,9 +1,11 @@
 """
-Finly Model Context Protocol (MCP) Server
-Standalone and embeddable MCP server exposing read-only financial data and analytics.
+Finly Model Context Protocol (MCP) Server — Stdio CLI Fallback
+Exposes the same 2-tool Meta-MCP interface (`list_endpoints`, `execute_endpoint`)
+over stdio for legacy local CLI clients. For remote/hosted or desktop HTTP access,
+use the embedded Streamable HTTP endpoint at `/api/v1/mcp`.
 """
 
-import sys
+import os
 import json
 import argparse
 from typing import Optional, Dict, Any
@@ -15,151 +17,75 @@ except (ImportError, ModuleNotFoundError):
         from mcp.server.mcpserver import MCPServer as FastMCP
     except (ImportError, ModuleNotFoundError):
         from mcp.server import FastMCP
+
 from app.core.database import SessionLocal
-from app.mcp.service import (
-    get_net_worth_data,
-    get_budget_status_data,
-    search_transactions_data,
-    get_cashflow_forecast_data,
-)
+from app.models.user import User
+from app.mcp.registry import list_available_endpoints, execute_registered_endpoint
+
+
+def _resolve_stdio_user_id() -> Optional[str]:
+    """Resolves target user_id from FINLY_MCP_USER_ID env or falls back to the first active user."""
+    env_uid = os.environ.get("FINLY_MCP_USER_ID")
+    if env_uid:
+        return env_uid.strip()
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter(User.is_active == True).order_by(User.created_at.asc()).first()
+        return user.id if user else None
+    finally:
+        db.close()
+
 
 def create_mcp_server() -> FastMCP:
-    """
-    Creates and configures the Finly MCP Server instance with tools and resources.
-    """
+    """Creates and configures the Finly 2-tool Meta-MCP Server instance."""
     server = FastMCP(
         name="Finly",
-        instructions="Finly MCP Server provides strictly read-only access to local personal finance data, account balances, budgets, expense transactions, and cashflow forecasts.",
+        instructions=(
+            "Finly MCP Server exposes personal finance data and actions through 2 meta-tools: "
+            "call list_endpoints to discover available capabilities, then call execute_endpoint to run them."
+        ),
     )
 
-    @server.tool(
-        name="get_net_worth",
-        description="Calculates and returns the user's aggregated net worth, breakdown across checking, savings, life insurance, stocks/PEA, and crypto assets.",
-    )
-    def get_net_worth(user_id: Optional[str] = None) -> str:
-        """
-        Calculates user's total net worth and asset class breakdown.
-        """
-        db = SessionLocal()
-        try:
-            data = get_net_worth_data(db, user_id=user_id)
-            return json.dumps(data, indent=2, ensure_ascii=False)
-        finally:
-            db.close()
+    allow_write = os.environ.get("FINLY_MCP_READ_ONLY", "false").lower() not in ("true", "1", "yes")
 
     @server.tool(
-        name="get_budget_status",
-        description="Retrieves current active budget limits and real-time consumption rates (spent, remaining, percentage used) per category.",
+        name="list_endpoints",
+        description="Discover all available Finly MCP endpoints with categories, access levels, and parameter schemas.",
     )
-    def get_budget_status(
-        user_id: Optional[str] = None,
-        month: Optional[str] = None,
-    ) -> str:
-        """
-        Retrieves budget status for the specified or current month (YYYY-MM).
-        """
-        db = SessionLocal()
-        try:
-            data = get_budget_status_data(db, user_id=user_id, month=month)
-            return json.dumps(data, indent=2, ensure_ascii=False)
-        finally:
-            db.close()
-
-    @server.tool(
-        name="search_transactions",
-        description="Searches financial transactions with filters for keywords/merchant, category, date bounds, amount bounds, and pagination.",
-    )
-    def search_transactions(
-        query: Optional[str] = None,
+    def list_endpoints(
         category: Optional[str] = None,
-        start_date: Optional[str] = None,
-        end_date: Optional[str] = None,
-        min_amount: Optional[float] = None,
-        max_amount: Optional[float] = None,
-        account_id: Optional[str] = None,
-        limit: int = 50,
-        offset: int = 0,
-        user_id: Optional[str] = None,
+        access: Optional[str] = None,
+        search: Optional[str] = None,
     ) -> str:
-        """
-        Searches transaction records matching filters.
-        """
-        db = SessionLocal()
-        try:
-            data = search_transactions_data(
-                db,
-                query=query,
-                category=category,
-                start_date=start_date,
-                end_date=end_date,
-                min_amount=min_amount,
-                max_amount=max_amount,
-                account_id=account_id,
-                limit=limit,
-                offset=offset,
-                user_id=user_id,
-            )
-            return json.dumps(data, indent=2, ensure_ascii=False)
-        finally:
-            db.close()
+        data = list_available_endpoints(
+            category=category,
+            access=access,
+            search=search,
+            allow_write=allow_write,
+        )
+        return json.dumps(data, indent=2, ensure_ascii=False)
 
     @server.tool(
-        name="get_cashflow_forecast",
-        description="Calculates forward-looking cashflow projections (inflows vs outflows), fixed recurring subscription burn, and estimated balances for upcoming months.",
+        name="execute_endpoint",
+        description="Execute any Finly endpoint discovered via list_endpoints with JSON parameters.",
     )
-    def get_cashflow_forecast(
-        months_ahead: int = 3,
-        user_id: Optional[str] = None,
+    def execute_endpoint(
+        endpoint: str,
+        params: Optional[Dict[str, Any]] = None,
     ) -> str:
-        """
-        Computes cashflow forecast for the next N months.
-        """
         db = SessionLocal()
         try:
-            data = get_cashflow_forecast_data(db, months_ahead=months_ahead, user_id=user_id)
-            return json.dumps(data, indent=2, ensure_ascii=False)
-        finally:
-            db.close()
-
-    @server.resource(
-        "finly://net_worth",
-        name="Net Worth Summary",
-        description="Real-time consolidated net worth balance and asset allocation.",
-        mime_type="application/json",
-    )
-    def read_net_worth_resource() -> str:
-        db = SessionLocal()
-        try:
-            data = get_net_worth_data(db)
-            return json.dumps(data, indent=2, ensure_ascii=False)
-        finally:
-            db.close()
-
-    @server.resource(
-        "finly://budget_status",
-        name="Current Month Budget Status",
-        description="Real-time monthly envelope budget consumption metrics.",
-        mime_type="application/json",
-    )
-    def read_budget_status_resource() -> str:
-        db = SessionLocal()
-        try:
-            data = get_budget_status_data(db)
-            return json.dumps(data, indent=2, ensure_ascii=False)
-        finally:
-            db.close()
-
-    @server.resource(
-        "finly://recent_transactions",
-        name="Recent Transactions",
-        description="Latest 20 financial transactions sorted by date descending.",
-        mime_type="application/json",
-    )
-    def read_recent_transactions_resource() -> str:
-        db = SessionLocal()
-        try:
-            data = search_transactions_data(db, limit=20)
-            return json.dumps(data, indent=2, ensure_ascii=False)
+            user_id = _resolve_stdio_user_id()
+            result = execute_registered_endpoint(
+                db=db,
+                user_id=user_id,
+                endpoint=endpoint,
+                params=params or {},
+                allow_write=allow_write,
+            )
+            return json.dumps(result, indent=2, ensure_ascii=False)
+        except Exception as exc:
+            return json.dumps({"error": str(exc)}, indent=2, ensure_ascii=False)
         finally:
             db.close()
 
@@ -167,34 +93,16 @@ def create_mcp_server() -> FastMCP:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Finly Model Context Protocol (MCP) Server")
+    parser = argparse.ArgumentParser(description="Finly Model Context Protocol (MCP) Server (Stdio)")
     parser.add_argument(
         "--transport",
-        choices=["stdio", "sse"],
+        choices=["stdio"],
         default="stdio",
-        help="Transport protocol: 'stdio' for CLI/desktop agents (default) or 'sse' for HTTP streaming.",
+        help="Transport protocol (stdio). For HTTP/remote access, connect directly to /api/v1/mcp.",
     )
-    parser.add_argument(
-        "--host",
-        default="127.0.0.1",
-        help="Host to bind for SSE transport (default: 127.0.0.1)",
-    )
-    parser.add_argument(
-        "--port",
-        type=int,
-        default=8001,
-        help="Port to bind for SSE transport (default: 8001)",
-    )
-
-    args = parser.parse_args()
+    parser.parse_args()
     server = create_mcp_server()
-
-    if args.transport == "stdio":
-        server.run(transport="stdio")
-    elif args.transport == "sse":
-        server.settings.host = args.host
-        server.settings.port = args.port
-        server.run(transport="sse")
+    server.run(transport="stdio")
 
 
 if __name__ == "__main__":

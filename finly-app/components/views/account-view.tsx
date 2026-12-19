@@ -44,6 +44,7 @@ import {
   CheckCircle2,
   AlertCircle,
   ArrowUpCircle,
+  Terminal,
 } from "lucide-react"
 import { useAuth } from "@/components/auth-context"
 import { usePrivacy } from "@/components/privacy-context"
@@ -73,12 +74,13 @@ import { UpdateModal } from "@/components/update-modal"
 import { AdminView } from "@/components/views/admin-view"
 import { CategoryManager } from "@/components/categories/category-manager"
 import { RuleManager } from "@/components/rules/rule-manager"
+import { McpSettings } from "@/components/mcp/mcp-settings"
 import { FinlyAPI } from "@/lib/api/finly-api"
 import { Account, BankConnection, User, SyncResult, BankSyncError, VersionCheckInfo } from "@/lib/types/finance"
 import { getLineFaceAvatarUri } from "@/lib/avatar"
 import { cn } from "@/lib/utils"
 
-type AccountTab = "profile" | "categories" | "rules" | "security" | "preferences" | "banks" | "backup" | "admin"
+type AccountTab = "profile" | "categories" | "rules" | "security" | "preferences" | "banks" | "backup" | "mcp" | "admin"
 
 export function AccountView() {
   const router = useRouter()
@@ -91,13 +93,13 @@ export function AccountView() {
 
   // Navigation Tab State
   const [activeTab, setActiveTab] = useState<AccountTab>(() => {
-    if (tabParam && ["profile", "categories", "rules", "security", "preferences", "banks", "backup", "admin"].includes(tabParam)) {
+    if (tabParam && ["profile", "categories", "rules", "security", "preferences", "banks", "backup", "mcp", "admin"].includes(tabParam)) {
       return tabParam
     }
     return "profile"
   })
   const [mobileSubView, setMobileSubView] = useState<"menu" | AccountTab>(() => {
-    if (tabParam && ["profile", "categories", "rules", "security", "preferences", "banks", "backup", "admin"].includes(tabParam)) {
+    if (tabParam && ["profile", "categories", "rules", "security", "preferences", "banks", "backup", "mcp", "admin"].includes(tabParam)) {
       return tabParam
     }
     return "menu"
@@ -105,7 +107,7 @@ export function AccountView() {
 
   // Synchronize when URL search params change
   useEffect(() => {
-    if (tabParam && ["profile", "categories", "rules", "security", "preferences", "banks", "backup", "admin"].includes(tabParam)) {
+    if (tabParam && ["profile", "categories", "rules", "security", "preferences", "banks", "backup", "mcp", "admin"].includes(tabParam)) {
       setActiveTab(tabParam)
       setMobileSubView(tabParam)
     }
@@ -969,6 +971,18 @@ export function AccountView() {
           <ChevronRight className="w-5 h-5 text-zinc-500" />
         </button>
 
+        <button
+          type="button"
+          onClick={() => selectTab("mcp")}
+          className="flex items-center justify-between py-4 text-left cursor-pointer group active:opacity-75 transition-opacity"
+        >
+          <div className="flex items-center gap-3.5">
+            <Terminal className="w-5 h-5 text-zinc-400" />
+            <span className="text-base font-medium text-white">{t.accounts.mcpNav}</span>
+          </div>
+          <ChevronRight className="w-5 h-5 text-zinc-500" />
+        </button>
+
         {user?.role === "admin" && (
           <button
             type="button"
@@ -1187,6 +1201,7 @@ export function AccountView() {
                 {mobileSubView === "security" && t.accounts.securityNav}
                 {mobileSubView === "preferences" && t.accounts.preferencesNav}
                 {mobileSubView === "backup" && t.accounts.backupNav}
+                {mobileSubView === "mcp" && t.accounts.mcpNav}
                 {mobileSubView === "admin" && (t.nav.admin || "Administration")}
               </h1>
               <div className="w-10" />
@@ -1346,6 +1361,20 @@ export function AccountView() {
               >
                 <Database className="w-4 h-4 text-zinc-400" />
                 <span>{t.accounts.backupNav || "Sauvegarde & Données"}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => selectTab("mcp")}
+                className={cn(
+                  "flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-left cursor-pointer",
+                  activeTab === "mcp"
+                    ? "bg-zinc-800 text-white font-semibold shadow-sm"
+                    : "text-zinc-400 hover:text-white hover:bg-zinc-900/60"
+                )}
+              >
+                <Terminal className="w-4 h-4 text-zinc-400" />
+                <span>{t.accounts.mcpNav || "MCP Server"}</span>
               </button>
             </div>
 
@@ -2546,6 +2575,13 @@ export function AccountView() {
                     </form>
                   </CardContent>
                 </Card>
+              </div>
+            )}
+
+            {/* TAB: MCP SERVER */}
+            {activeTab === "mcp" && (
+              <div className="w-full">
+                <McpSettings />
               </div>
             )}
 
